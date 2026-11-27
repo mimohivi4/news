@@ -154,6 +154,49 @@ function renderArticle(id) {
       </div>
     `;
   }
+  addNewsSchema(article);
+}
+
+/*------------------------------------------------------------------
+  JSON-LD NewsArticle schema (helps Google index articles faster)
+------------------------------------------------------------------*/
+function addNewsSchema(article) {
+  // Remove any existing schema to avoid duplicates
+  const existing = document.querySelector('script[type="application/ld+json"][data-news-schema]');
+  if (existing) existing.remove();
+
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "headline": article.title || "",
+    "image": SITE_URL + "/",
+    "datePublished": article.date || new Date().toISOString().split("T")[0],
+    "dateModified": article.date || new Date().toISOString().split("T")[0],
+    "author": {
+      "@type": "Person",
+      "name": "mimohivi4"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "mimohivi4 News",
+      "logo": {
+        "@type": "ImageObject",
+        "url": SITE_URL + "/"
+      }
+    },
+    "description": article.excerpt || "",
+    "articleBody": article.content || "",
+    "mainEntityOfPage": {
+      "@type": "WebPage",
+      "@id": SITE_URL + "/article.html?id=" + article.id
+    }
+  };
+
+  const script = document.createElement("script");
+  script.type = "application/ld+json";
+  script.setAttribute("data-news-schema", "true");
+  script.text = JSON.stringify(schema);
+  document.head.appendChild(script);
 }
 
 /*------------------------------------------------------------------
