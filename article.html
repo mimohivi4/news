@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title id="pageTitle">Article | mimohivi4</title>
+<link rel="stylesheet" href="master.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<!-- Top navigation -->
+<div class="headerNav">
+  <div class="w clearfix">
+    <div class="logo"><a href="index.html" style="color:#fff;font-size:20px;font-weight:bold;">NEWS</a></div>
+    <ul class="mainNav">
+      <li><span><a href="index.html">Home</a></span></li>
+      <li><span><a href="dashboard.html">Dashboard</a></span></li>
+      <li class="fx"></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="w clearfix">
+    <h1 id="pageTitle">Article</h1>
+    <div class="site"><a href="index.html" style="color:#43a6df;">&laquo; Back to news list</a></div>
+  </div>
+</div>
+
+<!-- Article content -->
+<div class="w clearfix mt20">
+  <div class="cntCon" style="width:100%;float:none;">
+    <div id="articleView">Loading article...</div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="w clearfix">
+    <div class="copyright">&copy; <script>document.write(new Date().getFullYear());</script> mimohivi4 News.</div>
+    <div class="footLink"><a href="sitemap.xml">Sitemap</a> | <a href="dashboard.html">Dashboard</a></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get("id");
+seedDefaultData();
+renderArticle(id);
+</script>
+</body>
+</html>

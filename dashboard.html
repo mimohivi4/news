@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard | mimohivi4 News</title>
+<link rel="stylesheet" href="master.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<!-- Top navigation -->
+<div class="headerNav">
+  <div class="w clearfix">
+    <div class="logo"><a href="index.html" style="color:#fff;font-size:20px;font-weight:bold;">NEWS</a></div>
+    <ul class="mainNav">
+      <li><span><a href="index.html">View Site</a></span></li>
+      <li><span><a href="dashboard.html" style="background:#43a6df;">Dashboard</a></span></li>
+      <li class="fx"></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="w clearfix">
+    <h1>Admin Dashboard</h1>
+    <div class="site">Add articles, generate sitemap, and manage 302 redirects.</div>
+  </div>
+</div>
+
+<div class="w clearfix mt20 dashboard-wrap">
+
+  <!-- Alerts -->
+  <div id="alertBox"></div>
+
+  <!-- Tabs -->
+  <div class="dashboard-tabs">
+    <button class="tab-btn active" data-tab="add">Add Article</button>
+    <button class="tab-btn" data-tab="manage">Manage Articles</button>
+    <button class="tab-btn" data-tab="redirects">302 Redirects</button>
+    <button class="tab-btn" data-tab="sitemap">Sitemap</button>
+  </div>
+
+  <!-- Tab: Add Article -->
+  <div class="tab-panel active" id="tab-add">
+    <h2 class="thA">Add New Article</h2>
+    <div class="form-group">
+      <label>Title</label>
+      <input type="text" id="add-title" placeholder="Article title">
+    </div>
+    <div class="form-group">
+      <label>Category</label>
+      <input type="text" id="add-category" value="General" placeholder="e.g. General, Politics, Tech">
+    </div>
+    <div class="form-group">
+      <label>Excerpt (short summary)</label>
+      <textarea id="add-excerpt" placeholder="A short summary shown on the homepage"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Content (HTML allowed)</label>
+      <textarea id="add-content" placeholder="Write the full article content here. You can use HTML tags like &lt;p&gt;, &lt;b&gt;, &lt;img&gt;."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Date (YYYY-MM-DD)</label>
+      <input type="date" id="add-date">
+    </div>
+    <button class="btn" onclick="saveArticle()">Save Article</button>
+  </div>
+
+  <!-- Tab: Manage Articles -->
+  <div class="tab-panel" id="tab-manage">
+    <h2 class="thA">Manage Articles</h2>
+    <div id="manage-list"></div>
+  </div>
+
+  <!-- Tab: 302 Redirects -->
+  <div class="tab-panel" id="tab-redirects">
+    <h2 class="thA">302 Redirects</h2>
+    <p class="help">Redirect an article path to a different URL. On GitHub Pages true HTTP 302 headers aren't possible, so this uses a client-side redirect via the 404 handler (equivalent behavior for visitors and crawlers that follow meta/JS redirects).</p>
+    <div class="redirect-form">
+      <input type="text" id="redir-from" placeholder="From path (e.g. /news/old-article)">
+      <input type="text" id="redir-to" placeholder="To URL (e.g. https://example.com/page)">
+      <button class="btn" onclick="addRedirect()">Add Redirect</button>
+    </div>
+    <table>
+      <thead><tr><th>From</th><th>To</th><th>Created</th><th>Action</th></tr></thead>
+      <tbody id="redirect-list"></tbody>
+    </table>
+  </div>
+
+  <!-- Tab: Sitemap -->
+  <div class="tab-panel" id="tab-sitemap">
+    <h2 class="thA">Generate Sitemap</h2>
+    <p class="help">Generates a sitemap.xml in the same format as your folder (urlset with loc, lastmod, changefreq, priority). Click download to save the file, then commit it to your repo.</p>
+    <div class="sitemap-actions">
+      <button class="btn" onclick="genAndShowSitemap()">Generate &amp; Preview</button>
+      <button class="btn" onclick="downloadSitemap()">Download sitemap.xml</button>
+    </div>
+    <div id="sitemapPreview" class="sitemap-box"></div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="w clearfix">
+    <div class="copyright">&copy; <script>document.write(new Date().getFullYear());</script> mimohivi4 News Admin.</div>
+    <div class="footLink"><a href="index.html">View Site</a></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+// ------------------------------------------------------------
+// Tab switching
+// ------------------------------------------------------------
+const tabBtns = document.querySelectorAll(".tab-btn");
+const tabPanels = document.querySelectorAll(".tab-panel");
+tabBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    tabBtns.forEach(b => b.classList.remove("active"));
+    tabPanels.forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "manage") loadManage();
+    if (btn.dataset.tab === "redirects") loadRedirects();
+  });
+});
+
+// ------------------------------------------------------------
+// Add / save article
+// ------------------------------------------------------------
+function saveArticle() {
+  const title = document.getElementById("add-title").value.trim();
+  const category = document.getElementById("add-category").value.trim() || "General";
+  const excerpt = document.getElementById("add-excerpt").value.trim();
+  const content = document.getElementById("add-content").value.trim();
+  const date = document.getElementById("add-date").value || new Date().toISOString().split("T")[0];
+
+  if (!title || !content) {
+    showAlert("alertBox", "Title and content are required.", "error");
+    return;
+  }
+
+  const article = NewsStorage.addArticle({ title, category, excerpt, content, date });
+  showAlert("alertBox", "Article saved: " + escapeHtml(title));
+  document.getElementById("add-title").value = "";
+  document.getElementById("add-excerpt").value = "";
+  document.getElementById("add-content").value = "";
+  document.getElementById("add-date").value = "";
+}
+
+// ------------------------------------------------------------
+// Manage articles list
+// ------------------------------------------------------------
+function loadManage() {
+  const container = document.getElementById("manage-list");
+  const articles = NewsStorage.getArticles();
+  if (!articles.length) {
+    container.innerHTML = '<div class="empty-state">No articles yet.</div>';
+    return;
+  }
+  let html = '<table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+  articles.forEach(a => {
+    html += `<tr>
+      <td>${escapeHtml(a.title)}</td>
+      <td>${escapeHtml(a.category)}</td>
+      <td>${formatDate(a.date)}</td>
+      <td>
+        <a href="article.html?id=${a.id}" class="btn-small btn-secondary">View</a>
+        <button class="btn-small btn-danger" onclick="deleteArticle(${a.id})">Delete</button>
+      </td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  container.innerHTML = html;
+}
+
+function deleteArticle(id) {
+  if (!confirm("Delete this article?")) return;
+  NewsStorage.deleteArticle(id);
+  showAlert("alertBox", "Article deleted.");
+  loadManage();
+}
+
+// ------------------------------------------------------------
+// Redirects
+// ------------------------------------------------------------
+function addRedirect() {
+  const from = document.getElementById("redir-from").value.trim();
+  const to = document.getElementById("redir-to").value.trim();
+  if (!from || !to) {
+    showAlert("alertBox", "Both fields are required.", "error");
+    return;
+  }
+  if (!from.startsWith("/")) {
+    showAlert("alertBox", "From path must start with /", "error");
+    return;
+  }
+  NewsStorage.addRedirect(from, to);
+  showAlert("alertBox", "Redirect added: " + from + " &rarr; " + to);
+  document.getElementById("redir-from").value = "";
+  document.getElementById("redir-to").value = "";
+  loadRedirects();
+}
+
+function loadRedirects() {
+  const container = document.getElementById("redirect-list");
+  const redirects = NewsStorage.getRedirects();
+  if (!redirects.length) {
+    container.innerHTML = '<tr><td colspan="4" class="empty-state">No redirects yet.</td></tr>';
+    return;
+  }
+  let html = "";
+  redirects.forEach((r, i) => {
+    html += `<tr>
+      <td>${escapeHtml(r.from)}</td>
+      <td>${escapeHtml(r.to)}</td>
+      <td>${formatDate(r.created)}</td>
+      <td><button class="btn-small btn-danger" onclick="removeRedirect(${i})">Remove</button></td>
+    </tr>`;
+  });
+  container.innerHTML = html;
+}
+
+function removeRedirect(i) {
+  NewsStorage.removeRedirect(i);
+  showAlert("alertBox", "Redirect removed.");
+  loadRedirects();
+}
+
+// ------------------------------------------------------------
+// Sitemap
+// ------------------------------------------------------------
+function genAndShowSitemap() {
+  const xml = generateSitemap();
+  document.getElementById("sitemapPreview").textContent = xml;
+  showAlert("alertBox", "Sitemap generated (preview below).");
+}
+
+function downloadSitemap() {
+  generateSitemap();
+  showAlert("alertBox", "sitemap.xml downloaded. Commit it to your repo root.");
+}
+
+// init
+seedDefaultData();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Redirecting...</title>
+<link rel="stylesheet" href="master.css">
+</head>
+<body>
+<div class="w" style="padding-top:40px;text-align:center;">
+  <h1>Redirecting...</h1>
+  <p id="msg">If you are not redirected automatically, click <a id="link">here</a>.</p>
+</div>
+
+<script src="app.js"></script>
+<script>
+// On GitHub Pages (static), true HTTP 302 headers cannot be set.
+// This 404 handler reads the redirect map from localStorage and performs
+// a client-side redirect (meta/JS), which behaves like a 302 for visitors.
+(function() {
+  const msg = document.getElementById("msg");
+  const link = document.getElementById("link");
+  const from = window.location.pathname; // e.g. /news/old-article
+  const redirect = NewsStorage.findRedirect(from);
+
+  if (redirect) {
+    msg.textContent = "Redirecting to " + redirect.to + " ...";
+    link.href = redirect.to;
+    link.textContent = redirect.to;
+    // small delay so the message is readable, then redirect
+    setTimeout(() => {
+      window.location.replace(redirect.to);
+    }, 600);
+  } else {
+    msg.textContent = "No redirect rule found for " + escapeHtml(from) + ".";
+    link.href = "index.html";
+    link.textContent = "Go to homepage";
+  }
+})();
+</script>
+</body>
+</html>

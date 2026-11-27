@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News Home | mimohivi4</title>
+<link rel="stylesheet" href="master.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+<!-- Top navigation (matches project style) -->
+<div class="headerNav">
+  <div class="w clearfix">
+    <div class="logo"><a href="index.html" style="color:#fff;font-size:20px;font-weight:bold;">NEWS</a></div>
+    <ul class="mainNav">
+      <li><span><a href="index.html">Home</a></span></li>
+      <li><span><a href="dashboard.html">Dashboard</a></span></li>
+      <li class="fx"></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Header -->
+<div class="header">
+  <div class="w clearfix">
+    <h1>News Center</h1>
+    <div class="site">Latest articles &bull; <a href="dashboard.html" style="color:#43a6df;">Manage articles</a></div>
+  </div>
+</div>
+
+<!-- Main content -->
+<div class="w clearfix mt20">
+  <div class="cntCon" style="width:100%;float:none;">
+    <div class="thA">Latest News</div>
+    <div id="articleList"></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <div class="w clearfix">
+    <div class="copyright">&copy; <script>document.write(new Date().getFullYear());</script> mimohivi4 News. Built for GitHub Pages.</div>
+    <div class="footLink"><a href="sitemap.xml">Sitemap</a> | <a href="dashboard.html">Dashboard</a></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<script>
+seedDefaultData();
+renderArticleList("articleList");
+</script>
+</body>
+</html>
