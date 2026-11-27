@@ -6,10 +6,25 @@
 <title>Dashboard | mimohivi4 News</title>
 <link rel="stylesheet" href="master.css">
 <link rel="stylesheet" href="dashboard.css">
+<style>
+#authOverlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.85); z-index: 9999; display: flex;
+  align-items: center; justify-content: center;
+}
+#authBox {
+  background: #fff; padding: 30px; border-radius: 6px;
+  width: 340px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+#authBox h2 { margin-top: 0; color: #1a2b38; }
+#authBox .form-group { margin-bottom: 14px; }
+#authMsg { margin-bottom: 14px; font-size: 13px; color: #c00; }
+#authBox button.btn { width: 100%; margin-right: 0; }
+#pwSetup { margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd; display: none; }
+</style>
 </head>
 <body>
 
-<!-- Top navigation -->
 <div class="headerNav">
   <div class="w clearfix">
     <div class="logo"><a href="index.html" style="color:#fff;font-size:20px;font-weight:bold;">NEWS</a></div>
@@ -21,50 +36,84 @@
   </div>
 </div>
 
-<!-- Header -->
+<!-- Login overlay (hidden once authenticated) -->
+<div id="authOverlay">
+  <div id="authBox">
+    <h2>Dashboard Login</h2>
+    <div id="authMsg"></div>
+    <div class="form-group">
+      <label>Enter Dashboard Password</label>
+      <input type="password" id="loginPw" placeholder="Password">
+    </div>
+    <button class="btn" onclick="handleLogin()">Unlock</button>
+    <div id="pwSetup">
+      <p class="help">No password set yet. Create one:</p>
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="newPw" placeholder="Choose password">
+      </div>
+      <button class="btn" onclick="handleSetupPw()">Set Password</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dashboard content (hidden until authenticated) -->
+<div id="dashboardContent" style="display:none;">
+
 <div class="header">
   <div class="w clearfix">
     <h1>Admin Dashboard</h1>
-    <div class="site">Add articles, generate sitemap, and manage 302 redirects.</div>
+    <div class="site">Articles are stored as GitHub Issues (syncs across browsers).</div>
+    <button class="btn btn-danger" style="float:right;" onclick="logout()">Logout</button>
   </div>
 </div>
 
 <div class="w clearfix mt20 dashboard-wrap">
-
-  <!-- Alerts -->
   <div id="alertBox"></div>
 
-  <!-- Tabs -->
   <div class="dashboard-tabs">
-    <button class="tab-btn active" data-tab="add">Add Article</button>
+    <button class="tab-btn active" data-tab="settings">Settings</button>
+    <button class="tab-btn" data-tab="add">Add Article</button>
     <button class="tab-btn" data-tab="manage">Manage Articles</button>
     <button class="tab-btn" data-tab="redirects">302 Redirects</button>
     <button class="tab-btn" data-tab="sitemap">Sitemap</button>
   </div>
 
+  <!-- Tab: Settings -->
+  <div class="tab-panel active" id="tab-settings">
+    <h2 class="thA">GitHub Settings</h2>
+    <p class="help">Enter your GitHub Personal Access Token (PAT) with <code>repo</code> scope so the dashboard can create/edit issues.</p>
+    <div class="form-group">
+      <label>GitHub Username</label>
+      <input type="text" id="cfg-owner" value="mimohivi4" placeholder="mimohivi4">
+    </div>
+    <div class="form-group">
+      <label>Repository Name</label>
+      <input type="text" id="cfg-repo" value="news" placeholder="news">
+    </div>
+    <div class="form-group">
+      <label>Personal Access Token</label>
+      <input type="password" id="cfg-token" placeholder="ghp_xxxx...">
+      <span class="help">Create one at: github.com/settings/tokens (select repo scope)</span>
+    </div>
+    <div class="form-group">
+      <label>Dashboard Password</label>
+      <input type="password" id="cfg-dashpw" placeholder="Leave blank to keep current">
+      <span class="help">Enter a new password to protect the dashboard.</span>
+    </div>
+    <button class="btn" onclick="saveConfig()">Save Settings</button>
+    <button class="btn btn-secondary" onclick="testConnection()">Test Connection</button>
+    <div id="configStatus"></div>
+  </div>
+
   <!-- Tab: Add Article -->
-  <div class="tab-panel active" id="tab-add">
+  <div class="tab-panel" id="tab-add">
     <h2 class="thA">Add New Article</h2>
-    <div class="form-group">
-      <label>Title</label>
-      <input type="text" id="add-title" placeholder="Article title">
-    </div>
-    <div class="form-group">
-      <label>Category</label>
-      <input type="text" id="add-category" value="General" placeholder="e.g. General, Politics, Tech">
-    </div>
-    <div class="form-group">
-      <label>Excerpt (short summary)</label>
-      <textarea id="add-excerpt" placeholder="A short summary shown on the homepage"></textarea>
-    </div>
-    <div class="form-group">
-      <label>Content (HTML allowed)</label>
-      <textarea id="add-content" placeholder="Write the full article content here. You can use HTML tags like &lt;p&gt;, &lt;b&gt;, &lt;img&gt;."></textarea>
-    </div>
-    <div class="form-group">
-      <label>Date (YYYY-MM-DD)</label>
-      <input type="date" id="add-date">
-    </div>
+    <div class="form-group"><label>Title</label><input type="text" id="add-title" placeholder="Article title"></div>
+    <div class="form-group"><label>Category</label><input type="text" id="add-category" value="General"></div>
+    <div class="form-group"><label>Excerpt</label><textarea id="add-excerpt" placeholder="Short summary"></textarea></div>
+    <div class="form-group"><label>Content (HTML allowed)</label><textarea id="add-content" placeholder="Full article content"></textarea></div>
+    <div class="form-group"><label>Date (YYYY-MM-DD)</label><input type="date" id="add-date"></div>
     <button class="btn" onclick="saveArticle()">Save Article</button>
   </div>
 
@@ -77,32 +126,29 @@
   <!-- Tab: 302 Redirects -->
   <div class="tab-panel" id="tab-redirects">
     <h2 class="thA">302 Redirects</h2>
-    <p class="help">Redirect an article path to a different URL. On GitHub Pages true HTTP 302 headers aren't possible, so this uses a client-side redirect via the 404 handler (equivalent behavior for visitors and crawlers that follow meta/JS redirects).</p>
+    <p class="help">Redirects are stored in localStorage (browser-only). True server 302 isn't possible on GitHub Pages.</p>
     <div class="redirect-form">
       <input type="text" id="redir-from" placeholder="From path (e.g. /news/old-article)">
       <input type="text" id="redir-to" placeholder="To URL (e.g. https://example.com/page)">
       <button class="btn" onclick="addRedirect()">Add Redirect</button>
     </div>
-    <table>
-      <thead><tr><th>From</th><th>To</th><th>Created</th><th>Action</th></tr></thead>
-      <tbody id="redirect-list"></tbody>
-    </table>
+    <table><thead><tr><th>From</th><th>To</th><th>Created</th><th>Action</th></tr></thead><tbody id="redirect-list"></tbody></table>
   </div>
 
   <!-- Tab: Sitemap -->
   <div class="tab-panel" id="tab-sitemap">
     <h2 class="thA">Generate Sitemap</h2>
-    <p class="help">Generates a sitemap.xml in the same format as your folder (urlset with loc, lastmod, changefreq, priority). Click download to save the file, then commit it to your repo.</p>
+    <p class="help">Generates sitemap.xml from your GitHub Issues. Download and commit it to your repo.</p>
     <div class="sitemap-actions">
       <button class="btn" onclick="genAndShowSitemap()">Generate &amp; Preview</button>
       <button class="btn" onclick="downloadSitemap()">Download sitemap.xml</button>
     </div>
     <div id="sitemapPreview" class="sitemap-box"></div>
   </div>
-
 </div>
 
-<!-- Footer -->
+</div> <!-- #dashboardContent -->
+
 <div class="footer">
   <div class="w clearfix">
     <div class="copyright">&copy; <script>document.write(new Date().getFullYear());</script> mimohivi4 News Admin.</div>
@@ -112,6 +158,83 @@
 
 <script src="app.js"></script>
 <script>
+// ------------------------------------------------------------
+// Auth
+// ------------------------------------------------------------
+async function checkAuth() {
+  const hash = getDashboardPasswordHash();
+  const overlay = document.getElementById("authOverlay");
+  const content = document.getElementById("dashboardContent");
+
+  if (!hash) {
+    document.getElementById("pwSetup").style.display = "block";
+    overlay.style.display = "flex";
+    content.style.display = "none";
+    return;
+  }
+
+  if (!isAuthed()) {
+    overlay.style.display = "flex";
+    content.style.display = "none";
+    return;
+  }
+
+  overlay.style.display = "none";
+  content.style.display = "block";
+}
+
+async function handleLogin() {
+  const pw = document.getElementById("loginPw").value;
+  const hash = await sha256(pw);
+  if (hash === getDashboardPasswordHash()) {
+    setAuthed();
+    checkAuth();
+  } else {
+    document.getElementById("authMsg").textContent = "Wrong password.";
+  }
+}
+
+async function handleSetupPw() {
+  const pw = document.getElementById("newPw").value.trim();
+  if (!pw) { showAlert("authMsg", "Password cannot be empty.", "error"); return; }
+  const hash = await sha256(pw);
+  setDashboardPassword(hash);
+  document.getElementById("pwSetup").style.display = "none";
+  setAuthed();
+  checkAuth();
+  showAlert("alertBox", "Dashboard password set.");
+}
+
+// ------------------------------------------------------------
+// Config / Settings
+// ------------------------------------------------------------
+function saveConfig() {
+  const owner = document.getElementById("cfg-owner").value.trim();
+  const repo = document.getElementById("cfg-repo").value.trim();
+  const token = document.getElementById("cfg-token").value.trim();
+  const dashpw = document.getElementById("cfg-dashpw").value.trim();
+  if (!owner || !repo) { showAlert("alertBox", "Username and repo are required.", "error"); return; }
+  GITHUB_CONFIG.owner = owner;
+  GITHUB_CONFIG.repo = repo;
+  if (token) GitHubStorage.token = token;
+  if (dashpw) {
+    (async () => {
+      const hash = await sha256(dashpw);
+      setDashboardPassword(hash);
+    })();
+  }
+  showAlert("alertBox", "Settings saved.");
+}
+
+async function testConnection() {
+  try {
+    const arts = await GitHubStorage.getArticles();
+    document.getElementById("configStatus").innerHTML = '<div class="alert success">Connected! Found ' + arts.length + ' article(s).</div>';
+  } catch (e) {
+    document.getElementById("configStatus").innerHTML = '<div class="alert error">' + escapeHtml(e.message) + '</div>';
+  }
+}
+
 // ------------------------------------------------------------
 // Tab switching
 // ------------------------------------------------------------
@@ -129,77 +252,70 @@ tabBtns.forEach(btn => {
 });
 
 // ------------------------------------------------------------
-// Add / save article
+// Add article
 // ------------------------------------------------------------
-function saveArticle() {
+async function saveArticle() {
   const title = document.getElementById("add-title").value.trim();
   const category = document.getElementById("add-category").value.trim() || "General";
   const excerpt = document.getElementById("add-excerpt").value.trim();
   const content = document.getElementById("add-content").value.trim();
   const date = document.getElementById("add-date").value || new Date().toISOString().split("T")[0];
-
-  if (!title || !content) {
-    showAlert("alertBox", "Title and content are required.", "error");
-    return;
-  }
-
-  const article = NewsStorage.addArticle({ title, category, excerpt, content, date });
-  showAlert("alertBox", "Article saved: " + escapeHtml(title));
-  document.getElementById("add-title").value = "";
-  document.getElementById("add-excerpt").value = "";
-  document.getElementById("add-content").value = "";
-  document.getElementById("add-date").value = "";
+  if (!title || !content) { showAlert("alertBox", "Title and content required.", "error"); return; }
+  try {
+    await GitHubStorage.addArticle({ title, category, excerpt, content, date });
+    showAlert("alertBox", "Article saved to GitHub Issues: " + escapeHtml(title));
+    document.getElementById("add-title").value = "";
+    document.getElementById("add-excerpt").value = "";
+    document.getElementById("add-content").value = "";
+    document.getElementById("add-date").value = "";
+  } catch (e) { showAlert("alertBox", escapeHtml(e.message), "error"); }
 }
 
 // ------------------------------------------------------------
-// Manage articles list
+// Manage
 // ------------------------------------------------------------
-function loadManage() {
+async function loadManage() {
   const container = document.getElementById("manage-list");
-  const articles = NewsStorage.getArticles();
-  if (!articles.length) {
-    container.innerHTML = '<div class="empty-state">No articles yet.</div>';
-    return;
-  }
-  let html = '<table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Action</th></tr></thead><tbody>';
-  articles.forEach(a => {
-    html += `<tr>
-      <td>${escapeHtml(a.title)}</td>
-      <td>${escapeHtml(a.category)}</td>
-      <td>${formatDate(a.date)}</td>
-      <td>
-        <a href="article.html?id=${a.id}" class="btn-small btn-secondary">View</a>
-        <button class="btn-small btn-danger" onclick="deleteArticle(${a.id})">Delete</button>
-      </td>
-    </tr>`;
-  });
-  html += "</tbody></table>";
-  container.innerHTML = html;
+  try {
+    const articles = await GitHubStorage.getArticles();
+    if (!articles.length) { container.innerHTML = '<div class="empty-state">No articles yet.</div>'; return; }
+    let html = '<table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Action</th></tr></thead><tbody>';
+    articles.forEach(a => {
+      html += `<tr>
+        <td>${escapeHtml(a.title)}</td>
+        <td>${escapeHtml(a.category)}</td>
+        <td>${formatDate(a.date)}</td>
+        <td>
+          <a href="article.html?id=${a.id}" class="btn-small btn-secondary">View</a>
+          <button class="btn-small btn-danger" onclick="deleteArticle(${a.id})">Delete</button>
+        </td></tr>`;
+    });
+    html += "</tbody></table>";
+    container.innerHTML = html;
+  } catch (e) { container.innerHTML = '<p style="color:#c00;">' + escapeHtml(e.message) + '</p>'; }
 }
 
-function deleteArticle(id) {
+async function deleteArticle(id) {
   if (!confirm("Delete this article?")) return;
-  NewsStorage.deleteArticle(id);
-  showAlert("alertBox", "Article deleted.");
-  loadManage();
+  try {
+    await GitHubStorage.deleteArticle(id);
+    showAlert("alertBox", "Deleted from GitHub Issues.");
+    loadManage();
+  } catch (e) { showAlert("alertBox", escapeHtml(e.message), "error"); }
 }
 
 // ------------------------------------------------------------
-// Redirects
+// Redirects (localStorage only)
 // ------------------------------------------------------------
 function addRedirect() {
   const from = document.getElementById("redir-from").value.trim();
   const to = document.getElementById("redir-to").value.trim();
-  if (!from || !to) {
-    showAlert("alertBox", "Both fields are required.", "error");
-    return;
-  }
-  if (!from.startsWith("/")) {
-    showAlert("alertBox", "From path must start with /", "error");
-    return;
-  }
-  NewsStorage.addRedirect(from, to);
-  showAlert("alertBox", "Redirect added: " + from + " &rarr; " + to);
+  if (!from || !to) { showAlert("alertBox", "Both fields required.", "error"); return; }
+  if (!from.startsWith("/")) { showAlert("alertBox", "From path must start with /", "error"); return; }
+  const redirects = JSON.parse(localStorage.getItem("news_redirects") || "[]");
+  redirects.push({ from, to, created: new Date().toISOString() });
+  localStorage.setItem("news_redirects", JSON.stringify(redirects));
+  showAlert("alertBox", "Redirect added.");
   document.getElementById("redir-from").value = "";
   document.getElementById("redir-to").value = "";
   loadRedirects();
@@ -207,25 +323,19 @@ function addRedirect() {
 
 function loadRedirects() {
   const container = document.getElementById("redirect-list");
-  const redirects = NewsStorage.getRedirects();
-  if (!redirects.length) {
-    container.innerHTML = '<tr><td colspan="4" class="empty-state">No redirects yet.</td></tr>';
-    return;
-  }
+  const redirects = JSON.parse(localStorage.getItem("news_redirects") || "[]");
+  if (!redirects.length) { container.innerHTML = '<tr><td colspan="4" class="empty-state">No redirects yet.</td></tr>'; return; }
   let html = "";
   redirects.forEach((r, i) => {
-    html += `<tr>
-      <td>${escapeHtml(r.from)}</td>
-      <td>${escapeHtml(r.to)}</td>
-      <td>${formatDate(r.created)}</td>
-      <td><button class="btn-small btn-danger" onclick="removeRedirect(${i})">Remove</button></td>
-    </tr>`;
+    html += `<tr><td>${escapeHtml(r.from)}</td><td>${escapeHtml(r.to)}</td><td>${formatDate(r.created)}</td><td><button class="btn-small btn-danger" onclick="removeRedirect(${i})">Remove</button></td></tr>`;
   });
   container.innerHTML = html;
 }
 
 function removeRedirect(i) {
-  NewsStorage.removeRedirect(i);
+  const redirects = JSON.parse(localStorage.getItem("news_redirects") || "[]");
+  redirects.splice(i, 1);
+  localStorage.setItem("news_redirects", JSON.stringify(redirects));
   showAlert("alertBox", "Redirect removed.");
   loadRedirects();
 }
@@ -233,19 +343,23 @@ function removeRedirect(i) {
 // ------------------------------------------------------------
 // Sitemap
 // ------------------------------------------------------------
-function genAndShowSitemap() {
-  const xml = generateSitemap();
-  document.getElementById("sitemapPreview").textContent = xml;
-  showAlert("alertBox", "Sitemap generated (preview below).");
+async function genAndShowSitemap() {
+  try {
+    const xml = await generateSitemap();
+    document.getElementById("sitemapPreview").textContent = xml;
+    showAlert("alertBox", "Sitemap generated.");
+  } catch (e) { showAlert("alertBox", escapeHtml(e.message), "error"); }
 }
 
-function downloadSitemap() {
-  generateSitemap();
-  showAlert("alertBox", "sitemap.xml downloaded. Commit it to your repo root.");
+async function downloadSitemap() {
+  try {
+    await generateSitemap();
+    showAlert("alertBox", "sitemap.xml downloaded. Commit it to your repo.");
+  } catch (e) { showAlert("alertBox", escapeHtml(e.message), "error"); }
 }
 
 // init
-seedDefaultData();
+checkAuth();
 </script>
 </body>
 </html>
