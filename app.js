@@ -1,13 +1,13 @@
 // ============================================================================
 // News App - GitHub Issues Backend + Password Protection
-// Articles are stored as Issues in your GitHub repo (syncs across browsers)
+// Articles stored as GitHub Issues (syncs across browsers)
 // ============================================================================
 
 // EDIT THESE: your GitHub username and repo name
 const GITHUB_CONFIG = {
-  owner: "mimohivi4",   // <-- your GitHub username
-  repo: "news",         // <-- your repository name
-  label: "article",     // label used to tag news articles
+  owner: "mimohivi4",
+  repo: "news",
+  label: "article",
   per_page: 100
 };
 
@@ -114,6 +114,11 @@ class GitHubStorage {
   static slugify(text) {
     return String(text || "").toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/, "");
   }
+
+  // SEO-friendly URL: /news/123.html
+  static articleUrl(id) {
+    return `https://${GITHUB_CONFIG.owner}.github.io/${GITHUB_CONFIG.repo}/news/${id}.html`;
+  }
 }
 
 /*------------------------------------------------------------------
@@ -148,10 +153,10 @@ async function renderArticleList(containerId = "articleList") {
       el.className = "listBox-item";
       el.innerHTML = `
         <div class="listBox">
-          <h2><a href="article.html?id=${a.id}">${escapeHtml(a.title)}</a></h2>
+          <h2><a href="${GitHubStorage.articleUrl(a.id)}">${escapeHtml(a.title)}</a></h2>
           <div class="artinfo"><span>${escapeHtml(a.category || "General")}</span> <span>${formatDate(a.date)}</span></div>
           <p class="summary">${escapeHtml(a.excerpt || "")}</p>
-          <a href="article.html?id=${a.id}" style="color:#43a6df;">Read more &raquo;</a>
+          <a href="${GitHubStorage.articleUrl(a.id)}" style="color:#43a6df;">Read more &raquo;</a>
         </div>`;
       container.appendChild(el);
     });
@@ -207,7 +212,7 @@ function addNewsSchema(article) {
     },
     "description": article.excerpt || "",
     "articleBody": article.content || "",
-    "mainEntityOfPage": { "@type": "WebPage", "@id": `https://${GITHUB_CONFIG.owner}.github.io/${GITHUB_CONFIG.repo}/article.html?id=${article.id}` }
+    "mainEntityOfPage": { "@type": "WebPage", "@id": GitHubStorage.articleUrl(article.id) }
   };
   const script = document.createElement("script");
   script.type = "application/ld+json";
@@ -217,17 +222,22 @@ function addNewsSchema(article) {
 }
 
 /*------------------------------------------------------------------
-  Generate sitemap.xml
+  Generate sitemap.xml — custom folder format
 ------------------------------------------------------------------*/
 async function generateSitemap() {
   const articles = await GitHubStorage.getArticles();
   const now = new Date().toISOString().split("T")[0];
   const base = `https://${GITHUB_CONFIG.owner}.github.io/${GITHUB_CONFIG.repo}`;
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+
+  // Homepage
   xml += `  <url>\n    <loc>${base}/</loc>\n    <lastmod>${now}</lastmod>\n    <changefreq>always</changefreq>\n    <priority>1.0</priority>\n  </url>\n`;
+
+  // Articles — custom format: /news/123.html
   articles.forEach(a => {
-    xml += `  <url>\n    <loc>${base}/article.html?id=${a.id}</loc>\n    <lastmod>${a.date || now}</lastmod>\n    <changefreq>always</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
+    xml += `  <url>\n    <loc>${GitHubStorage.articleUrl(a.id)}</loc>\n    <lastmod>${a.date || now}</lastmod>\n    <changefreq>always</changefreq>\n    <priority>0.8</priority>\n  </url>\n`;
   });
+
   xml += "</urlset>";
   const blob = new Blob([xml], { type: "application/xml" });
   const url = URL.createObjectURL(blob);
