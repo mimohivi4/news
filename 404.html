@@ -20,8 +20,8 @@
   const link = document.getElementById("link");
   const path = window.location.pathname; // e.g. /news/123.html or /news/old-article
 
-  // Match /news/123.html pattern
-  const match = path.match(/\/news\/(\d+)\.html$/);
+  // Match /123.html pattern (site root is already /news/, so path is /news/5.html)
+  const match = path.match(/\/(\d+)\.html$/);
   if (match) {
     const id = match[1];
     const target = `article.html?id=${id}`;
