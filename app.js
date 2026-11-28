@@ -136,6 +136,43 @@ function logout() { sessionStorage.removeItem("dashboard_authed"); }
 function isAuthed() { return sessionStorage.getItem("dashboard_authed") === "1"; }
 
 /*------------------------------------------------------------------
+  Render sitemap links on homepage (index.html) — site.html style
+------------------------------------------------------------------*/
+async function renderSitemapList(containerId = "sitemapList") {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  try {
+    const articles = await GitHubStorage.getArticles();
+    container.innerHTML = "";
+    if (articles.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:#888;">No articles yet.</p>';
+      return;
+    }
+
+    // Build site.html style list
+    const ul = document.createElement("ul");
+    ul.style.cssText = "list-style:none; padding:0; columns:3; -webkit-columns:3; -moz-columns:3;";
+
+    articles.forEach(a => {
+      const li = document.createElement("li");
+      li.style.cssText = "margin-bottom:0.4em; break-inside:avoid;";
+      const aEl = document.createElement("a");
+      aEl.href = GitHubStorage.articleUrl(a.id);
+      aEl.textContent = a.title || a.slug || "Article";
+      aEl.style.cssText = "color:#1a0dab; text-decoration:none; font-size:0.95em;";
+      aEl.onmouseover = function() { this.style.textDecoration = "underline"; };
+      aEl.onmouseout = function() { this.style.textDecoration = "none"; };
+      li.appendChild(aEl);
+      ul.appendChild(li);
+    });
+
+    container.appendChild(ul);
+  } catch (e) {
+    container.innerHTML = `<p style="color:#c00;">Error loading sitemap: ${escapeHtml(e.message)}</p>`;
+  }
+}
+
+/*------------------------------------------------------------------
   Render article list (index.html)
 ------------------------------------------------------------------*/
 async function renderArticleList(containerId = "articleList") {
