@@ -115,9 +115,9 @@ class GitHubStorage {
     return String(text || "").toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/[\s_-]+/g, "-").replace(/^-+|-+$/, "");
   }
 
-  // SEO-friendly URL: /news/123.html
+  // SEO-friendly URL: /123.html (relative to site root, e.g. /news/5.html)
   static articleUrl(id) {
-    return `https://${GITHUB_CONFIG.owner}.github.io/${GITHUB_CONFIG.repo}/news/${id}.html`;
+    return `https://${GITHUB_CONFIG.owner}.github.io/${GITHUB_CONFIG.repo}/${id}.html`;
   }
 }
 
