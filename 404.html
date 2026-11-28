@@ -13,28 +13,38 @@
 
 <script src="app.js"></script>
 <script>
-// On GitHub Pages (static), true HTTP 302 headers cannot be set.
-// This 404 handler reads the redirect map from localStorage and performs
-// a client-side redirect (meta/JS), which behaves like a 302 for visitors.
+// GitHub Pages is static, so /news/123.html doesn't exist as a file.
+// This 404 handler catches those SEO-friendly URLs and redirects to article.html?id=123
 (function() {
   const msg = document.getElementById("msg");
   const link = document.getElementById("link");
-  const from = window.location.pathname; // e.g. /news/old-article
-  const redirect = NewsStorage.findRedirect(from);
+  const path = window.location.pathname; // e.g. /news/123.html or /news/old-article
 
+  // Match /news/123.html pattern
+  const match = path.match(/\/news\/(\d+)\.html$/);
+  if (match) {
+    const id = match[1];
+    const target = `article.html?id=${id}`;
+    msg.textContent = "Redirecting to article " + id + " ...";
+    link.href = target;
+    link.textContent = target;
+    setTimeout(() => { window.location.replace(target); }, 600);
+    return;
+  }
+
+  // Check custom redirect map (localStorage) for other paths
+  const redirect = NewsStorage ? NewsStorage.findRedirect(path) : null;
   if (redirect) {
     msg.textContent = "Redirecting to " + redirect.to + " ...";
     link.href = redirect.to;
     link.textContent = redirect.to;
-    // small delay so the message is readable, then redirect
-    setTimeout(() => {
-      window.location.replace(redirect.to);
-    }, 600);
-  } else {
-    msg.textContent = "No redirect rule found for " + escapeHtml(from) + ".";
-    link.href = "index.html";
-    link.textContent = "Go to homepage";
+    setTimeout(() => { window.location.replace(redirect.to); }, 600);
+    return;
   }
+
+  msg.textContent = "Page not found: " + escapeHtml(path) + ".";
+  link.href = "index.html";
+  link.textContent = "Go to homepage";
 })();
 </script>
 </body>
